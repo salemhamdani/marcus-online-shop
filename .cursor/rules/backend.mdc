@@ -1,0 +1,14 @@
+---
+description: Backend conventions for the NestJS API
+globs: apps/api/**
+alwaysApply: false
+---
+
+# Backend (apps/api)
+
+- Follow NestJS module / controller / service structure. Create a feature module rather than stuffing logic into `AppModule`.
+- Use DTO classes with `class-validator` decorators for every request body. Do not type request bodies as loose objects.
+- Use TypeORM entities and inject repositories with `@InjectRepository(Entity)` (or `DataSource` when a query runner is required). Never instantiate `DataSource` or `Repository` directly.
+- Keep controllers thin: parse the request and call a service. Put business logic in services.
+- Use `async`/`await`. Do not chain `.then()`.
+- Design HTTP endpoints RESTfully (`GET`/`POST`/`PATCH`/`DELETE` on resource paths, appropriate status codes).

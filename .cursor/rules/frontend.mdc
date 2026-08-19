@@ -1,0 +1,16 @@
+---
+description: Frontend conventions for the Next.js app
+globs: apps/web/**
+alwaysApply: false
+---
+
+# Frontend (apps/web)
+
+- Use App Router conventions (`src/app` routes, layouts, and `page.tsx` files).
+- Default to Server Components. Add `"use client"` only when the file needs browser APIs, event handlers, or client-only libraries.
+- Prefer shadcn/ui components over raw HTML when an equivalent exists (`Button`, `Input`, `Label`, `Card`, `Form`/`Field`, `Dialog`, etc.).
+- Style with Tailwind utility classes only. Do not add custom CSS files unless a library requires it.
+- Colocate small feature components under the related `src/app` folder. Put shared UI in `src/components`.
+- Type all component props with TypeScript `type` or `interface`.
+- Prefer named exports for components and helpers. Pages may use the default export required by Next.js.
+- Keep UI restrained: shadcn/Tailwind defaults, no decorative themes, gradients, custom palettes, marketing heroes, or extra CSS art.

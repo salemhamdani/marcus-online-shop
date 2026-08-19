@@ -1,0 +1,20 @@
+{
+  "name": "marcus-store",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,magenta \"npm run dev:web\" \"npm run dev:api\"",
+    "dev:web": "npm run dev -w web",
+    "dev:api": "npm run start:dev -w api",
+    "migration:generate": "npm run migration:generate -w api --",
+    "migration:create": "npm run migration:create -w api --",
+    "migration:run": "npm run migration:run -w api",
+    "migration:revert": "npm run migration:revert -w api",
+    "seed": "npm run seed -w api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.6.2"
+  }
+}
