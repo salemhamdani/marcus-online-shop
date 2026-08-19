@@ -10,7 +10,8 @@
     "migration:create": "npm run migration:create -w api --",
     "migration:run": "npm run migration:run -w api",
     "migration:revert": "npm run migration:revert -w api",
-    "seed": "npm run seed -w api"
+    "seed": "npm run seed -w api",
+    "test": "npm test -w api && npm test -w web"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

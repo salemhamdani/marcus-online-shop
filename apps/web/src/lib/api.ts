@@ -8,7 +8,10 @@ export function getApiBaseUrl(): string {
 
 export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return fetch(`${getApiBaseUrl()}${normalizedPath}`, init);
+  return fetch(`${getApiBaseUrl()}${normalizedPath}`, {
+    ...init,
+    credentials: init?.credentials ?? 'include',
+  });
 }
 
 export function getApiErrorMessage(body: unknown, fallback: string): string {
@@ -26,7 +29,7 @@ export function getApiErrorMessage(body: unknown, fallback: string): string {
 
 export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  if (!headers.has('Content-Type')) {
+  if (init?.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -34,7 +37,7 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(getApiErrorMessage(body, "Request failed"));
+    throw new Error(getApiErrorMessage(body, 'Request failed'));
   }
 
   return body as T;

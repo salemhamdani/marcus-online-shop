@@ -1,37 +1,39 @@
 import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
-import { QueryFailedError, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
+import { isUniqueViolation } from '../database/postgres-error';
+import { normalizeEmail } from '../users/normalize-email';
 import { User } from '../users/user.entity';
 import { UserRole } from '../users/user-role';
 import { AuthCredentialsDto } from './dto/auth-credentials.dto';
+import type { JwtPayload, PublicUser } from './auth.types';
 
 const BCRYPT_ROUNDS = 10;
 const INVALID_CREDENTIALS = 'Invalid email or password';
 
-export type PublicUser = {
-  id: number;
-  email: string;
-  role: UserRole;
-};
-
 @Injectable()
 export class AuthService {
+  private dummyHash: string | undefined;
+
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    private readonly jwtService: JwtService,
   ) {}
 
   async signup(dto: AuthCredentialsDto): Promise<PublicUser> {
+    const email = normalizeEmail(dto.email);
     const existing = await this.usersRepository.findOne({
-      where: { email: dto.email },
+      where: { email },
     });
     if (existing) {
       throw new ConflictException('Email already registered');
     }
 
     const user = this.usersRepository.create({
-      email: dto.email,
+      email,
       passwordHash: await bcrypt.hash(dto.password, BCRYPT_ROUNDS),
       role: UserRole.User,
     });
@@ -40,7 +42,7 @@ export class AuthService {
       const saved = await this.usersRepository.save(user);
       return this.toPublicUser(saved);
     } catch (error) {
-      if (this.isUniqueViolation(error)) {
+      if (isUniqueViolation(error)) {
         throw new ConflictException('Email already registered');
       }
       throw error;
@@ -48,34 +50,46 @@ export class AuthService {
   }
 
   async login(dto: AuthCredentialsDto): Promise<PublicUser> {
+    const email = normalizeEmail(dto.email);
     const user = await this.usersRepository
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
-      .where('user.email = :email', { email: dto.email })
+      .where('user.email = :email', { email })
       .getOne();
 
-    if (!user) {
-      throw new UnauthorizedException(INVALID_CREDENTIALS);
-    }
-
-    const matches = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!matches) {
+    const dummyHash = await this.getDummyHash();
+    const matches = await bcrypt.compare(dto.password, user?.passwordHash ?? dummyHash);
+    if (!user || !matches) {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
 
     return this.toPublicUser(user);
   }
 
-  private toPublicUser(user: User): PublicUser {
-    return { id: user.id, email: user.email, role: user.role };
-  }
-
-  private isUniqueViolation(error: unknown): boolean {
-    if (!(error instanceof QueryFailedError)) {
-      return false;
+  async getMe(userId: number): Promise<PublicUser> {
+    const user = await this.usersRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException();
     }
 
-    const driverError = error.driverError as { code?: string } | undefined;
-    return driverError?.code === '23505';
+    return this.toPublicUser(user);
+  }
+
+  createToken(user: PublicUser): Promise<string> {
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+    return this.jwtService.signAsync(payload);
+  }
+
+  private async getDummyHash(): Promise<string> {
+    this.dummyHash ??= await bcrypt.hash('timing-dummy', BCRYPT_ROUNDS);
+    return this.dummyHash;
+  }
+
+  private toPublicUser(user: User): PublicUser {
+    return { id: user.id, email: user.email, role: user.role };
   }
 }

@@ -33,7 +33,7 @@ docker compose down
 
 The database is available at `127.0.0.1:5432` (`postgres` / `randompassword`, database `mydb`). Data is stored in the `postgres_data` volume. Postgres is bound to localhost only. Use `127.0.0.1` in `DATABASE_URL` (not `localhost`) so Node does not connect over IPv6.
 
-`DATABASE_URL` and `FRONTEND_URL` are required to start the API. `/health` checks the database connection and returns 503 if it is down.
+`DATABASE_URL`, `FRONTEND_URL`, and `JWT_SECRET` are required to start the API. `/health` checks the database connection and returns 503 if it is down. Login sets an httpOnly cookie; keep `FRONTEND_URL` aligned with the origin you use in the browser.
 
 ## Migrations
 
@@ -66,7 +66,7 @@ After migrations have been applied:
 npm run seed
 ```
 
-This creates two accounts if they do not already exist (safe to re-run):
+This creates two accounts if they do not already exist, and sets the intended role if the email is already taken (safe to re-run):
 
 | Email | Password | Role |
 | --- | --- | --- |
@@ -89,4 +89,10 @@ Run apps separately:
 ```bash
 npm run dev:web
 npm run dev:api
+```
+
+## Tests
+
+```bash
+npm test
 ```

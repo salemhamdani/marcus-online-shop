@@ -1,11 +1,11 @@
-import Link from "next/link";
+import Link from 'next/link';
 
-import { buttonVariants } from "@/components/ui/button";
+import { AuthNav } from '@/components/auth-nav';
 
 const navItems = [
-  { href: "/", label: "Home" },
-  { href: "/shop", label: "Shop" },
-  { href: "/cart", label: "Cart" },
+  { href: '/', label: 'Home' },
+  { href: '/shop', label: 'Shop' },
+  { href: '/cart', label: 'Cart' },
 ] as const;
 
 export function SiteHeader() {
@@ -25,9 +25,7 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
-          <Link href="/login" className={buttonVariants()}>
-            Login
-          </Link>
+          <AuthNav />
         </nav>
       </div>
     </header>

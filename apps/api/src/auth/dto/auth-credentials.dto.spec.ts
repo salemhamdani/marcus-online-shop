@@ -1,41 +1,44 @@
-import { describe, expect, it } from '@jest/globals';
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
+import { ArgumentMetadata, BadRequestException, ValidationPipe } from '@nestjs/common';
 import { AuthCredentialsDto } from './auth-credentials.dto';
 
 describe('AuthCredentialsDto', () => {
-  async function parse(input: Record<string, unknown>) {
-    const dto = plainToInstance(AuthCredentialsDto, input);
-    const errors = await validate(dto);
-    return { dto, errors };
-  }
+  const pipe = new ValidationPipe({
+    whitelist: true,
+    transform: true,
+    forbidNonWhitelisted: true,
+  });
+  const metadata: ArgumentMetadata = {
+    type: 'body',
+    metatype: AuthCredentialsDto,
+  };
 
   it('accepts valid credentials and normalizes email', async () => {
-    const { dto, errors } = await parse({
-      email: '  User@Example.COM ',
-      password: 'password1',
-    });
-
-    expect(errors).toHaveLength(0);
-    expect(dto.email).toBe('user@example.com');
-    expect(dto.password).toBe('password1');
+    await expect(
+      pipe.transform({ email: '  User@Example.COM ', password: 'password1' }, metadata),
+    ).resolves.toEqual({ email: 'user@example.com', password: 'password1' });
   });
 
   it('rejects an invalid email', async () => {
-    const { errors } = await parse({
-      email: 'not-an-email',
-      password: 'password1',
-    });
-
-    expect(errors.some((error) => error.property === 'email')).toBe(true);
+    await expect(
+      pipe.transform({ email: 'not-an-email', password: 'password1' }, metadata),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('rejects a short password', async () => {
-    const { errors } = await parse({
-      email: 'user@example.com',
-      password: 'short',
-    });
+    await expect(
+      pipe.transform({ email: 'user@example.com', password: 'short' }, metadata),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
 
-    expect(errors.some((error) => error.property === 'password')).toBe(true);
+  it('rejects a password longer than 72 characters', async () => {
+    await expect(
+      pipe.transform({ email: 'user@example.com', password: 'p'.repeat(73) }, metadata),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects a client-supplied role', async () => {
+    await expect(
+      pipe.transform({ email: 'user@example.com', password: 'password1', role: 'admin' }, metadata),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
